@@ -1,0 +1,211 @@
+@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Share+Tech+Mono&family=Rajdhani:wght@300;400;600;700&display=swap');
+
+@import "tailwindcss";
+
+:root {
+  --bg-void: #030508;
+  --bg-deep: #060b12;
+  --bg-panel: #0a1220;
+  --bg-card: #0d1826;
+  --border-dim: #0f2a3a;
+  --border-glow: #00d4ff;
+  --border-red: #ff2244;
+  --neon-cyan: #00d4ff;
+  --neon-blue: #0066ff;
+  --neon-red: #ff2244;
+  --neon-orange: #ff6600;
+  --neon-green: #00ff88;
+  --neon-purple: #8800ff;
+  --text-primary: #e0f4ff;
+  --text-secondary: #6a9ab0;
+  --text-muted: #2a4a5e;
+  --font-mono: 'Share Tech Mono', monospace;
+  --font-display: 'Orbitron', monospace;
+  --font-body: 'Rajdhani', sans-serif;
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background: var(--bg-void);
+  color: var(--text-primary);
+  font-family: var(--font-body);
+  overflow-x: hidden;
+  cursor: crosshair;
+}
+
+/* SCANLINE OVERLAY */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background: repeating-linear-gradient(
+    0deg,
+    transparent,
+    transparent 2px,
+    rgba(0, 212, 255, 0.015) 2px,
+    rgba(0, 212, 255, 0.015) 4px
+  );
+  pointer-events: none;
+  z-index: 9999;
+}
+
+/* NOISE TEXTURE */
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");
+  pointer-events: none;
+  z-index: 9998;
+  opacity: 0.4;
+}
+
+/* CUSTOM SCROLLBAR */
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-track { background: var(--bg-void); }
+::-webkit-scrollbar-thumb {
+  background: var(--neon-cyan);
+  box-shadow: 0 0 8px var(--neon-cyan);
+}
+
+/* ── TYPOGRAPHY UTILITIES ── */
+.font-display { font-family: var(--font-display); }
+.font-mono { font-family: var(--font-mono); }
+.font-body { font-family: var(--font-body); }
+
+/* ── NEON GLOW UTILITIES ── */
+.glow-cyan { text-shadow: 0 0 20px rgba(0,212,255,0.8), 0 0 40px rgba(0,212,255,0.4); }
+.glow-red  { text-shadow: 0 0 20px rgba(255,34,68,0.8),  0 0 40px rgba(255,34,68,0.4); }
+.glow-green { text-shadow: 0 0 20px rgba(0,255,136,0.8), 0 0 40px rgba(0,255,136,0.4); }
+
+.border-glow-cyan { box-shadow: 0 0 15px rgba(0,212,255,0.3); border-color: var(--neon-cyan); }
+.border-glow-red  { box-shadow: 0 0 15px rgba(255,34,68,0.3);  border-color: var(--neon-red); }
+
+/* ── CLIP PATH BUTTONS ── */
+.btn-primary {
+  font-family: var(--font-display);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--bg-void);
+  background: linear-gradient(135deg, var(--neon-cyan), var(--neon-blue));
+  border: none;
+  padding: 0.75rem 2rem;
+  cursor: pointer;
+  clip-path: polygon(12px 0%, 100% 0%, calc(100% - 12px) 100%, 0% 100%);
+  box-shadow: 0 0 30px rgba(0,212,255,0.4);
+  transition: all 0.3s;
+  display: inline-block;
+  text-decoration: none;
+}
+.btn-primary:hover {
+  box-shadow: 0 0 50px rgba(0,212,255,0.8);
+  transform: translateY(-2px);
+}
+
+.btn-ghost {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.12em;
+  color: var(--neon-cyan);
+  background: transparent;
+  border: 1px solid rgba(0,212,255,0.3);
+  padding: 0.5rem 1.2rem;
+  cursor: pointer;
+  text-transform: uppercase;
+  transition: all 0.2s;
+  display: inline-block;
+  text-decoration: none;
+}
+.btn-ghost:hover {
+  background: rgba(0,212,255,0.08);
+  border-color: var(--neon-cyan);
+  box-shadow: 0 0 16px rgba(0,212,255,0.2);
+}
+
+/* ── ANIMATIONS ── */
+@keyframes blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.2; }
+}
+@keyframes gridPulse {
+  0%, 100% { opacity: 0.5; }
+  50% { opacity: 1; }
+}
+@keyframes fadeInUp {
+  from { opacity: 0; transform: translateY(30px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes fadeInDown {
+  from { opacity: 0; transform: translateY(-20px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes ticker {
+  from { transform: translateX(100vw); }
+  to   { transform: translateX(-100%); }
+}
+@keyframes glitchText {
+  0%,92%,94%,96%,100% { transform: translate(0); filter: none; }
+  93% { transform: translate(-2px,0); filter: hue-rotate(90deg); }
+  95% { transform: translate(2px,0);  filter: hue-rotate(-90deg); }
+}
+@keyframes titleFlicker {
+  0%,94%,96%,98%,100% { opacity: 1; }
+  95%,97% { opacity: 0.85; }
+}
+@keyframes nodeCompromised {
+  0%,100% { box-shadow: 0 0 15px rgba(255,34,68,0.4); }
+  50%      { box-shadow: 0 0 30px rgba(255,34,68,0.8); }
+}
+@keyframes nodeWarn {
+  0%,100% { opacity: 1; }
+  50%      { opacity: 0.6; }
+}
+@keyframes logAppear {
+  from { opacity: 0; transform: translateX(-10px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+@keyframes floatRed {
+  0%,100% { transform: translate(0,0); }
+  50%      { transform: translate(30px,-20px); }
+}
+@keyframes termCursor {
+  0%,100% { opacity: 1; }
+  50%      { opacity: 0; }
+}
+@keyframes packetFlow1 {
+  0%   { left:18%; top:35%; opacity:1; }
+  100% { left:42%; top:50%; opacity:0; }
+}
+@keyframes packetFlow2 {
+  0%   { left:42%; top:50%; opacity:1; }
+  100% { left:66%; top:35%; opacity:0; }
+}
+@keyframes packetFlow3 {
+  0%   { left:42%; top:50%; opacity:1; }
+  100% { left:18%; top:65%; opacity:0; }
+}
+@keyframes pulseGlow {
+  0%,100% { box-shadow: 0 0 20px rgba(0,212,255,0.3); }
+  50%      { box-shadow: 0 0 40px rgba(0,212,255,0.7), 0 0 80px rgba(0,212,255,0.2); }
+}
+
+.animate-blink { animation: blink 1.5s step-end infinite; }
+.animate-glitch { animation: glitchText 6s ease-in-out infinite; }
+.animate-flicker { animation: titleFlicker 8s ease-in-out infinite; }
+.animate-ticker  { animation: ticker 30s linear infinite; }
+.animate-fade-up { animation: fadeInUp 1s ease both; }
+.animate-fade-down { animation: fadeInDown 0.8s ease both; }
+.animate-pulse-glow { animation: pulseGlow 3s ease-in-out infinite; }
+.animate-log-appear { animation: logAppear 0.3s ease forwards; }
+.animate-term-cursor { animation: termCursor 1s step-end infinite; }

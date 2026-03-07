@@ -1,0 +1,298 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─────────────────────────────────────────────
+// ENUMS
+// ─────────────────────────────────────────────
+
+enum Role {
+  RED
+  BLUE
+  AUTO
+}
+
+enum MatchSide {
+  RED
+  BLUE
+}
+
+enum MatchStatus {
+  QUEUED
+  ACTIVE
+  COMPLETED
+  CANCELLED
+}
+
+enum SubscriptionTier {
+  FREE
+  PRO
+  ENTERPRISE
+}
+
+enum CreditTransactionType {
+  EARNED   // from match wins
+  PURCHASED // via Stripe
+  SPENT    // on cosmetics/upgrades
+  STREAK   // bonus from streak milestones
+}
+
+enum EnvironmentStatus {
+  STARTING
+  RUNNING
+  RESETTING
+  STOPPED
+}
+
+// ─────────────────────────────────────────────
+// AUTH (NextAuth adapter)
+// ─────────────────────────────────────────────
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String? @db.Text
+  access_token      String? @db.Text
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String? @db.Text
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
+
+// ─────────────────────────────────────────────
+// USER
+// ─────────────────────────────────────────────
+
+model User {
+  id    String  @id @default(cuid())
+  email String  @unique
+  emailVerified DateTime?
+  name  String?
+  image String?
+
+  // Game profile
+  username         String?  @unique
+  role             Role     @default(AUTO)
+  rankTier         String   @default("ROOKIE")
+  totalPoints      Int      @default(0)
+
+  // Monetization
+  cyberCredits       Int              @default(0)
+  currentStreak      Int              @default(0)
+  longestStreak      Int              @default(0)
+  lastActiveDate     DateTime?
+  subscriptionTier   SubscriptionTier @default(FREE)
+  subscriptionExpiresAt DateTime?
+  stripeCustomerId   String?          @unique
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  accounts         Account[]
+  sessions         Session[]
+  teamMembers      TeamMember[]
+  scores           Score[]
+  creditTransactions CreditTransaction[]
+  streakMilestones  StreakMilestone[]
+  capturedFlags    Flag[]              @relation("CapturedFlags")
+
+  @@index([totalPoints])
+  @@index([subscriptionTier])
+}
+
+// ─────────────────────────────────────────────
+// MATCH
+// ─────────────────────────────────────────────
+
+model Match {
+  id        String      @id @default(cuid())
+  status    MatchStatus @default(QUEUED)
+  startedAt DateTime?
+  endedAt   DateTime?
+  winningSide MatchSide?
+
+  teams        Team[]
+  rounds       Round[]
+  scores       Score[]
+  environments Environment[]
+
+  createdAt DateTime @default(now())
+}
+
+model Team {
+  id      String    @id @default(cuid())
+  matchId String
+  side    MatchSide
+  score   Int       @default(0)
+
+  match   Match        @relation(fields: [matchId], references: [id])
+  members TeamMember[]
+
+  @@unique([matchId, side])
+}
+
+model TeamMember {
+  id     String @id @default(cuid())
+  teamId String
+  userId String
+  role   Role
+
+  team Team @relation(fields: [teamId], references: [id])
+  user User @relation(fields: [userId], references: [id])
+
+  @@unique([teamId, userId])
+}
+
+// ─────────────────────────────────────────────
+// ROUNDS
+// ─────────────────────────────────────────────
+
+model Round {
+  id           String     @id @default(cuid())
+  matchId      String
+  roundNumber  Int
+  winningSide  MatchSide?
+  redScore     Int        @default(0)
+  blueScore    Int        @default(0)
+  startedAt    DateTime   @default(now())
+  endedAt      DateTime?
+
+  match Match @relation(fields: [matchId], references: [id])
+
+  @@unique([matchId, roundNumber])
+}
+
+// ─────────────────────────────────────────────
+// SCORING
+// ─────────────────────────────────────────────
+
+model Score {
+  id      String @id @default(cuid())
+  userId  String
+  matchId String
+  action  String // e.g. "exploit_vuln", "capture_flag", "patch_vuln"
+  points  Int
+  side    MatchSide
+
+  user  User  @relation(fields: [userId], references: [id])
+  match Match @relation(fields: [matchId], references: [id])
+
+  createdAt DateTime @default(now())
+
+  @@index([matchId])
+  @@index([userId])
+}
+
+// ─────────────────────────────────────────────
+// ENVIRONMENT & FLAGS
+// ─────────────────────────────────────────────
+
+model Environment {
+  id          String            @id @default(cuid())
+  matchId     String
+  containerId String?
+  status      EnvironmentStatus @default(STARTING)
+  port        Int?
+  imageUrl    String?
+  resetCount  Int               @default(0)
+
+  match Match @relation(fields: [matchId], references: [id])
+  flags Flag[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Flag {
+  id            String    @id @default(cuid())
+  environmentId String
+  value         String    // hashed flag value
+  displayName   String    // e.g. "Root Flag", "User Flag"
+  points        Int       @default(200)
+  capturedById  String?
+  capturedAt    DateTime?
+
+  environment Environment @relation(fields: [environmentId], references: [id])
+  capturedBy  User?       @relation("CapturedFlags", fields: [capturedById], references: [id])
+
+  @@unique([environmentId, value])
+}
+
+// ─────────────────────────────────────────────
+// RANK TIERS
+// ─────────────────────────────────────────────
+
+model RankTier {
+  id        String @id @default(cuid())
+  name      String @unique // ROOKIE, SCOUT, OPERATOR, SPECIALIST, ELITE, CYBER_WARLORD
+  label     String         // "Rookie", "Scout", etc.
+  badge     String         // emoji or icon name
+  minPoints Int
+  maxPoints Int?           // null = no cap (top tier)
+  color     String         // hex color for UI
+}
+
+// ─────────────────────────────────────────────
+// MONETIZATION
+// ─────────────────────────────────────────────
+
+model CreditTransaction {
+  id          String                @id @default(cuid())
+  userId      String
+  amount      Int                   // positive = credit, negative = debit
+  type        CreditTransactionType
+  description String
+  stripeSessionId String?
+
+  user User @relation(fields: [userId], references: [id])
+
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+model StreakMilestone {
+  id          String           @id @default(cuid())
+  userId      String
+  streakCount Int              // 100 or 365
+  rewardTier  SubscriptionTier
+  grantedAt   DateTime         @default(now())
+  expiresAt   DateTime
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@index([userId])
+}
