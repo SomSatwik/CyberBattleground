@@ -37,6 +37,8 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
             currentStreak: true,
             subscriptionTier: true,
             subscriptionExpiresAt: true,
+            isAdmin: true,
+            isBanned: true,
           },
         })
 
@@ -50,6 +52,8 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           session.user.currentStreak    = dbUser.currentStreak
           session.user.subscriptionTier = dbUser.subscriptionTier
           session.user.rank             = getRankForPoints(dbUser.totalPoints)
+          session.user.isAdmin          = dbUser.isAdmin
+          session.user.isBanned         = dbUser.isBanned
 
           // Record daily activity for streak tracking
           await recordDailyActivity(user.id).catch(console.error)

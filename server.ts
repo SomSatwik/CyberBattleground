@@ -57,9 +57,21 @@ app.prepare().then(() => {
     arenaNS.to(`arena:${matchId}`).emit('operator:join', { userId, team, timestamp: Date.now() })
 
     // Team chat — only broadcast to same team
+    // XSS guard: strip all HTML tags and limit length before broadcasting
     socket.on('chat:send', (msg: { content: string; sender: string }) => {
+      // Strip HTML tags server-side (DOMPurify is client only; use regex for server)
+      const sanitised = String(msg.content ?? '')
+        .replace(/<[^>]*>/g, '')       // strip HTML tags
+        .replace(/javascript:/gi, '')  // strip JS protocol
+        .replace(/on\w+=/gi, '')       // strip event handlers
+        .trim()
+        .slice(0, 500)                 // max 500 chars
+
+      if (!sanitised) return          // drop empty messages
+
       arenaNS.to(`team:${matchId}:${team}`).emit('chat:message', {
-        ...msg,
+        content: sanitised,
+        sender: String(msg.sender ?? 'Operator').slice(0, 32),
         team,
         timestamp: Date.now(),
       })

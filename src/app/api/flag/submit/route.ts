@@ -4,11 +4,16 @@ import { db } from '@/lib/db'
 import { awardPoints } from '@/lib/scoring'
 import { awardCredits } from '@/lib/credits'
 import { CreditTransactionType } from '@prisma/client'
+import { flagLimiter, rateLimit } from '@/lib/ratelimit'
 import crypto from 'crypto'
 
 export async function POST(req: NextRequest) {
   const session = await auth()
   if (!session?.user?.id) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+
+  // Rate limit: 5 flag submissions per minute per user
+  const limited = await rateLimit(flagLimiter, `flag:${session.user.id}`)
+  if (limited) return limited
 
   const { flagValue, environmentId, matchId } = await req.json()
   if (!flagValue || !environmentId || !matchId) {

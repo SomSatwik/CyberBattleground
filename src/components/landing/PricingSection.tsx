@@ -64,12 +64,17 @@ export default function PricingSection() {
               <div style={{ flex: 1, height: 1, background: 'rgba(0,212,255,0.2)' }} />
             </div>
             <div style={{ fontFamily: 'var(--font-display)', fontSize: '1.4rem', fontWeight: 900, letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--text-primary)', marginBottom: '0.5rem' }}>{plan.label.toUpperCase()}</div>
-            <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.3rem', marginBottom: '0.5rem' }}>
+            <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.3rem', marginBottom: '0.25rem' }}>
               <span style={{ fontFamily: 'var(--font-display)', fontSize: '2.5rem', fontWeight: 900, color: plan.priceInr === 0 ? 'var(--text-secondary)' : 'var(--neon-cyan)', textShadow: plan.priceInr === 0 ? 'none' : '0 0 20px rgba(0,212,255,0.4)' }}>
                 {plan.priceInr === 0 ? 'Free' : `₹${plan.priceInr.toLocaleString('en-IN')}`}
               </span>
-              {plan.priceInr > 0 && <span style={{ fontFamily: 'var(--font-mono)', fontSize: '0.65rem', color: 'var(--text-muted)' }}>/mo (${plan.priceUsd})</span>}
+              {plan.priceInr > 0 && <span style={{ fontFamily: 'var(--font-mono)', fontSize: '0.65rem', color: 'var(--text-muted)' }}>/mo</span>}
             </div>
+            {plan.priceUsd > 0 && (
+              <div style={{ fontFamily: 'var(--font-mono)', fontSize: '0.65rem', color: 'var(--neon-green)', marginBottom: '0.75rem', letterSpacing: '0.05em' }}>
+                ≈ ${plan.priceUsd} USD / mo
+              </div>
+            )}
             <p style={{ fontFamily: 'var(--font-body)', fontSize: '0.85rem', color: 'var(--text-muted)', marginBottom: '2rem', lineHeight: 1.6 }}>{plan.desc}</p>
             <ul style={{ listStyle: 'none', padding: 0, display: 'flex', flexDirection: 'column', gap: '0.6rem', marginBottom: '2rem' }}>
               {plan.features.map(f => (

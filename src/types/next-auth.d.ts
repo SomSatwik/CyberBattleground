@@ -16,6 +16,8 @@ declare module 'next-auth' {
       subscriptionExpiresAt?: Date | null
       stripeCustomerId?: string | null
       rank: typeof RANK_TIERS[number]
+      isAdmin?: boolean
+      isBanned?: boolean
     } & DefaultSession['user']
   }
 
@@ -29,5 +31,7 @@ declare module 'next-auth' {
     subscriptionTier?: SubscriptionTier
     subscriptionExpiresAt?: Date | null
     stripeCustomerId?: string | null
+    isAdmin?: boolean
+    isBanned?: boolean
   }
 }

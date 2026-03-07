@@ -1,41 +1,60 @@
-# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
+# ── Environment & Secrets ──────────────────────────────────────────────────────
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+.env.production
+.env.staging
 
-# dependencies
-/node_modules
-/.pnp
-.pnp.*
-.yarn/*
-!.yarn/patches
-!.yarn/plugins
-!.yarn/releases
-!.yarn/versions
+# ── Next.js ────────────────────────────────────────────────────────────────────
+.next/
+out/
+build/
 
-# testing
-/coverage
-
-# next.js
-/.next/
-/out/
-
-# production
-/build
-
-# misc
-.DS_Store
-*.pem
-
-# debug
+# ── Node ───────────────────────────────────────────────────────────────────────
+node_modules/
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
 
-# env files (can opt-in for committing if needed)
-.env*
+# ── Prisma ─────────────────────────────────────────────────────────────────────
+# Keep schema.prisma and migrations — do NOT ignore those.
+# Only ignore the generated client (reproduced by `prisma generate`).
+node_modules/.prisma/
+# Migration lock is safe to commit; ignore local SQLite dev databases if any
+*.db
+*.db-journal
 
-# vercel
-.vercel
-
-# typescript
+# ── TypeScript ─────────────────────────────────────────────────────────────────
 *.tsbuildinfo
 next-env.d.ts
+
+# ── OS / Editor ────────────────────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+.vscode/settings.json
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+
+# ── Testing ───────────────────────────────────────────────────────────────────
+coverage/
+.nyc_output/
+
+# ── Logs & Temp ───────────────────────────────────────────────────────────────
+logs/
+*.log
+tmp/
+.tmp/
+
+# ── Docker ────────────────────────────────────────────────────────────────────
+# Keep docker-compose.yml but not any override with real passwords
+docker-compose.override.yml
+
+# ── Stripe webhooks CLI ───────────────────────────────────────────────────────
+.stripe/

@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import './globals.css'
+import { Analytics } from '@/components/Analytics'
 
 export const metadata: Metadata = {
   title: 'CYBERBATTLEGROUND — Elite Cyber Combat Arena',
@@ -9,7 +10,12 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
-      <body>{children}</body>
+      <body>
+        <Analytics>
+          {children}
+        </Analytics>
+      </body>
     </html>
   )
 }
+
