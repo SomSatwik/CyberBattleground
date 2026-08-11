@@ -39,10 +39,10 @@ enum SubscriptionTier {
 }
 
 enum CreditTransactionType {
-  EARNED   // from match wins
+  EARNED    // from match wins / challenge completions
   PURCHASED // via Stripe
-  SPENT    // on cosmetics/upgrades
-  STREAK   // bonus from streak milestones
+  SPENT     // on cosmetics/hints
+  STREAK    // bonus from streak milestones
 }
 
 enum EnvironmentStatus {
@@ -50,6 +50,66 @@ enum EnvironmentStatus {
   RUNNING
   RESETTING
   STOPPED
+}
+
+// ─── Challenge Enums ────────────────────────
+
+enum ChallengeCategory {
+  WEB
+  API
+  NETWORK
+  CRYPTO
+  FORENSICS
+  REVERSE_ENGINEERING
+  BINARY
+  OSINT
+}
+
+enum ChallengeDifficulty {
+  EASY
+  MEDIUM
+  HARD
+  INSANE
+}
+
+enum ChallengeStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum ChallengeSessionStatus {
+  ACTIVE
+  COMPLETED
+  EXPIRED
+  ABANDONED
+}
+
+enum ObjectiveType {
+  FLAG    // Player submits a flag string that is validated
+  MANUAL  // Admin-verified or honor-system objective
+}
+
+enum AchievementCategory {
+  COMBAT
+  MASTERY
+  SOCIAL
+  STREAK
+  SPEED
+}
+
+enum MatchEventType {
+  TARGET_DEPLOYED
+  RECON
+  INITIAL_ACCESS
+  EXPLOITATION
+  PRIVILEGE_ESCALATION
+  FLAG_CAPTURED
+  OBJECTIVE_COMPLETE
+  SESSION_START
+  SESSION_END
+  HINT_USED
+  CHALLENGE_COMPLETE
 }
 
 // ─────────────────────────────────────────────
@@ -107,6 +167,8 @@ model User {
   role             Role     @default(AUTO)
   rankTier         String   @default("ROOKIE")
   totalPoints      Int      @default(0)
+  xp               Int      @default(0)
+  level            Int      @default(1)
 
   // Monetization
   cyberCredits       Int              @default(0)
@@ -127,20 +189,23 @@ model User {
   updatedAt DateTime @updatedAt
 
   // Relations
-  accounts         Account[]
-  sessions         Session[]
-  teamMembers      TeamMember[]
-  scores           Score[]
+  accounts          Account[]
+  sessions          Session[]
+  teamMembers       TeamMember[]
+  scores            Score[]
   creditTransactions CreditTransaction[]
   streakMilestones  StreakMilestone[]
-  capturedFlags    Flag[]              @relation("CapturedFlags")
+  capturedFlags     Flag[]              @relation("CapturedFlags")
+  challengeSessions ChallengeSession[]
+  userAchievements  UserAchievement[]
 
   @@index([totalPoints])
+  @@index([xp])
   @@index([subscriptionTier])
 }
 
 // ─────────────────────────────────────────────
-// MATCH
+// MATCH (existing — unchanged)
 // ─────────────────────────────────────────────
 
 model Match {
@@ -154,6 +219,7 @@ model Match {
   rounds       Round[]
   scores       Score[]
   environments Environment[]
+  events       MatchEvent[]
 
   createdAt DateTime @default(now())
 }
@@ -245,7 +311,7 @@ model Environment {
 model Flag {
   id            String    @id @default(cuid())
   environmentId String
-  value         String    // hashed flag value
+  value         String    // hashed flag value (SHA-256)
   displayName   String    // e.g. "Root Flag", "User Flag"
   points        Int       @default(200)
   capturedById  String?
@@ -258,17 +324,187 @@ model Flag {
 }
 
 // ─────────────────────────────────────────────
+// CHALLENGES (new)
+// ─────────────────────────────────────────────
+
+model Challenge {
+  id           String              @id @default(cuid())
+  slug         String              @unique
+  name         String
+  tagline      String?
+  description  String              @db.Text
+  story        String?             @db.Text
+  category     ChallengeCategory
+  difficulty   ChallengeDifficulty
+  points       Int                 @default(100)
+  xpReward     Int                 @default(50)
+  timeLimitMin Int?                // null = no time limit
+  dockerImage  String              // Must match ALLOWED_CHALLENGE_IMAGES allowlist
+  internalPort Int                 @default(80)
+  status       ChallengeStatus     @default(DRAFT)
+  skillTags    String[]
+  version      String              @default("1.0.0")
+  solveCount   Int                 @default(0)
+  authorId     String?
+
+  objectives Objective[]
+  hints      Hint[]
+  sessions   ChallengeSession[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([category])
+  @@index([difficulty])
+  @@index([status])
+}
+
+model ChallengeSession {
+  id             String                 @id @default(cuid())
+  userId         String
+  challengeId    String
+  status         ChallengeSessionStatus @default(ACTIVE)
+  containerId    String?                // Server-only — never sent to client
+  containerPort  Int?
+  startedAt      DateTime               @default(now())
+  completedAt    DateTime?
+  expiresAt      DateTime?
+  pointsEarned   Int                    @default(0)
+  xpEarned       Int                    @default(0)
+  hintsUsedCount Int                    @default(0)
+  timeTakenSec   Int?                   // Calculated on completion
+
+  user        User                  @relation(fields: [userId], references: [id])
+  challenge   Challenge             @relation(fields: [challengeId], references: [id])
+  completions ObjectiveCompletion[]
+  hintUsages  HintUsage[]
+  events      MatchEvent[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId])
+  @@index([challengeId])
+  @@index([status])
+}
+
+model Objective {
+  id          String        @id @default(cuid())
+  challengeId String
+  order       Int
+  title       String
+  description String?       @db.Text
+  type        ObjectiveType @default(FLAG)
+  points      Int           @default(50)
+  flagValue   String?       // SHA-256 hashed flag. Only for FLAG type.
+  triggerKey  String?       // For API-triggered or MANUAL objectives
+
+  challenge   Challenge             @relation(fields: [challengeId], references: [id])
+  completions ObjectiveCompletion[]
+
+  @@unique([challengeId, order])
+  @@index([challengeId])
+}
+
+model ObjectiveCompletion {
+  id          String   @id @default(cuid())
+  sessionId   String
+  objectiveId String
+  completedAt DateTime @default(now())
+
+  session   ChallengeSession @relation(fields: [sessionId], references: [id])
+  objective Objective        @relation(fields: [objectiveId], references: [id])
+
+  @@unique([sessionId, objectiveId])
+}
+
+model Hint {
+  id          String @id @default(cuid())
+  challengeId String
+  order       Int
+  text        String @db.Text
+  creditCost  Int    @default(25)
+
+  challenge Challenge   @relation(fields: [challengeId], references: [id])
+  usages    HintUsage[]
+
+  @@unique([challengeId, order])
+}
+
+model HintUsage {
+  id         String   @id @default(cuid())
+  sessionId  String
+  hintId     String
+  creditCost Int
+  usedAt     DateTime @default(now())
+
+  session ChallengeSession @relation(fields: [sessionId], references: [id])
+  hint    Hint             @relation(fields: [hintId], references: [id])
+
+  @@unique([sessionId, hintId])
+}
+
+// ─────────────────────────────────────────────
+// ACHIEVEMENTS (new)
+// ─────────────────────────────────────────────
+
+model Achievement {
+  id          String              @id @default(cuid())
+  slug        String              @unique
+  name        String
+  description String
+  icon        String              // emoji or icon key
+  category    AchievementCategory
+  xpReward    Int                 @default(100)
+
+  userAchievements UserAchievement[]
+}
+
+model UserAchievement {
+  id            String   @id @default(cuid())
+  userId        String
+  achievementId String
+  unlockedAt    DateTime @default(now())
+
+  user        User        @relation(fields: [userId], references: [id])
+  achievement Achievement @relation(fields: [achievementId], references: [id])
+
+  @@unique([userId, achievementId])
+}
+
+// ─────────────────────────────────────────────
+// MATCH EVENTS / SOC TIMELINE (new)
+// ─────────────────────────────────────────────
+
+model MatchEvent {
+  id                 String         @id @default(cuid())
+  matchId            String?
+  challengeSessionId String?
+  eventType          MatchEventType
+  description        String
+  metadata           Json?
+  timestamp          DateTime       @default(now())
+
+  match   Match?            @relation(fields: [matchId], references: [id])
+  session ChallengeSession? @relation(fields: [challengeSessionId], references: [id])
+
+  @@index([matchId])
+  @@index([challengeSessionId])
+  @@index([timestamp])
+}
+
+// ─────────────────────────────────────────────
 // RANK TIERS
 // ─────────────────────────────────────────────
 
 model RankTier {
   id        String @id @default(cuid())
-  name      String @unique // ROOKIE, SCOUT, OPERATOR, SPECIALIST, ELITE, CYBER_WARLORD
-  label     String         // "Rookie", "Scout", etc.
-  badge     String         // emoji or icon name
+  name      String @unique
+  label     String
+  badge     String
   minPoints Int
-  maxPoints Int?           // null = no cap (top tier)
-  color     String         // hex color for UI
+  maxPoints Int?
+  color     String
 }
 
 // ─────────────────────────────────────────────
@@ -293,7 +529,7 @@ model CreditTransaction {
 model StreakMilestone {
   id          String           @id @default(cuid())
   userId      String
-  streakCount Int              // 100 or 365
+  streakCount Int
   rewardTier  SubscriptionTier
   grantedAt   DateTime         @default(now())
   expiresAt   DateTime

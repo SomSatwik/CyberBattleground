@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import './globals.css'
 import { Analytics } from '@/components/Analytics'
+import NotificationToaster from '@/components/NotificationToaster'
 
 export const metadata: Metadata = {
   title: 'CYBERBATTLEGROUND — Elite Cyber Combat Arena',
@@ -14,6 +15,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <Analytics>
           {children}
         </Analytics>
+        <NotificationToaster />
       </body>
     </html>
   )

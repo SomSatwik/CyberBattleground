@@ -18,6 +18,7 @@ declare module 'next-auth' {
       rank: typeof RANK_TIERS[number]
       isAdmin?: boolean
       isBanned?: boolean
+      isGuest?: boolean
     } & DefaultSession['user']
   }
 
@@ -33,5 +34,22 @@ declare module 'next-auth' {
     stripeCustomerId?: string | null
     isAdmin?: boolean
     isBanned?: boolean
+    isGuest?: boolean
+  }
+}
+
+declare module 'next-auth/jwt' {
+  interface JWT {
+    id?: string
+    username?: string
+    role?: string
+    rankTier?: string
+    totalPoints?: number
+    cyberCredits?: number
+    currentStreak?: number
+    subscriptionTier?: string
+    isAdmin?: boolean
+    isBanned?: boolean
+    isGuest?: boolean
   }
 }

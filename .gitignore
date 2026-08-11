@@ -58,3 +58,13 @@ docker-compose.override.yml
 
 # ── Stripe webhooks CLI ───────────────────────────────────────────────────────
 .stripe/
+
+# ── Playwright ────────────────────────────────────────────────────────────────
+test-results/
+playwright-report/
+
+# ── Java / misc local files ───────────────────────────────────────────────────
+*.class
+Main.java
+Main.class
+oracleJdk-26/

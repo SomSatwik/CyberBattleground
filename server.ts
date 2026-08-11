@@ -1,7 +1,10 @@
+import 'dotenv/config'
 import { createServer } from 'http'
 import { parse } from 'url'
 import next from 'next'
 import { Server as SocketIOServer } from 'socket.io'
+import { docker } from './src/lib/docker'
+import Redis from 'ioredis'
 
 const dev  = process.env.NODE_ENV !== 'production'
 const port = parseInt(process.env.PORT || '3000', 10)
@@ -21,6 +24,18 @@ app.prepare().then(() => {
 
   // Make io accessible to API routes
   ;(global as any).__socketio = io
+
+  // ─── Global Notifications (Pub/Sub) ──────────────────────────────────
+  const redisSub = new Redis(process.env.REDIS_URL || 'redis://localhost:6380')
+  redisSub.subscribe('sys:notifications')
+  redisSub.on('message', (channel, message) => {
+    if (channel === 'sys:notifications') {
+      try {
+        const payload = JSON.parse(message)
+        io.emit('notification', payload)
+      } catch (err) {}
+    }
+  })
 
   // ─── Match Namespace ─────────────────────────────────────────────────
   const matchNS = io.of('/match')
@@ -85,7 +100,63 @@ app.prepare().then(() => {
       })
     })
 
+    // ─── Terminal Stream (xterm.js to Docker Exec) ───
+    // SECURITY: We NEVER accept containerId from the client.
+    // We resolve the containerId server-side from matchId, and verify the
+    // requesting userId is a member of that match before granting exec access.
+    let execStream: NodeJS.ReadWriteStream | undefined;
+
+    socket.on('terminal:start', async () => {
+      if (!matchId || !userId) {
+        return socket.emit('terminal:data', '\r\n\x1b[31m[SYS_ERROR] Missing match context.\x1b[0m\r\n')
+      }
+      try {
+        // Server-side lookup — client never controls which container gets exec'd
+        const { db } = await import('./src/lib/db')
+        const [env, member] = await Promise.all([
+          db.environment.findFirst({
+            where: { matchId, status: 'RUNNING' },
+            select: { containerId: true },
+          }),
+          db.teamMember.findFirst({
+            where: { userId, team: { matchId } },
+            select: { id: true },
+          }),
+        ])
+
+        if (!member) {
+          return socket.emit('terminal:data', '\r\n\x1b[31m[SYS_ERROR] ACCESS DENIED: You are not in this match.\x1b[0m\r\n')
+        }
+        if (!env?.containerId) {
+          return socket.emit('terminal:data', '\r\n\x1b[33m[SYS_WARN] No running environment found for this match.\x1b[0m\r\n')
+        }
+
+        const container = docker.getContainer(env.containerId)
+        const exec = await container.exec({
+          Cmd: ['/bin/sh'],
+          AttachStdin: true,
+          AttachStdout: true,
+          AttachStderr: true,
+          Tty: true,
+        })
+        execStream = await exec.start({ hijack: true, stdin: true })
+
+        execStream.on('data', (chunk) => {
+          socket.emit('terminal:data', chunk.toString('utf-8'))
+        })
+
+        socket.emit('terminal:data', '\r\n\x1b[36m// SECURE SHELL UPLINK ESTABLISHED. CONNECTION ENCRYPTED.\x1b[0m\r\n\r\n')
+      } catch (err) {
+        socket.emit('terminal:data', `\r\n\x1b[31m[SYS_ERROR] Failed to establish uplink: ${err}\x1b[0m\r\n`)
+      }
+    })
+
+    socket.on('terminal:input', (data: string) => {
+      if (execStream) execStream.write(data)
+    })
+
     socket.on('disconnect', () => {
+      if (execStream) execStream.end()
       arenaNS.to(`arena:${matchId}`).emit('operator:leave', { userId, timestamp: Date.now() })
     })
   })

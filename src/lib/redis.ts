@@ -6,7 +6,7 @@ const globalForRedis = globalThis as unknown as {
 
 export const redis =
   globalForRedis.redis ??
-  new Redis(process.env.REDIS_URL || 'redis://localhost:6379', {
+  new Redis(process.env.REDIS_URL || 'redis://localhost:6380', {
     maxRetriesPerRequest: 3,
     lazyConnect: true,
   })

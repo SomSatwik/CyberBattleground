@@ -11,12 +11,13 @@ export async function POST(req: NextRequest) {
   const limited = await rateLimit(queueLimiter, `queue:${session.user.id}`)
   if (limited) return limited
 
-  const { role } = await req.json()
+  const { role, environment } = await req.json()
 
   await joinQueue({
     userId: session.user.id,
     role: role || session.user.role || 'AUTO',
     rankTier: session.user.rankTier || 'ROOKIE',
+    environment: environment || 'RANDOM',
     queuedAt: Date.now(),
   })
 

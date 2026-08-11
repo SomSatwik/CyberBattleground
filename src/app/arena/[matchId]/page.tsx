@@ -6,6 +6,7 @@ import Scoreboard from '@/components/arena/Scoreboard'
 import AlertsPanel from '@/components/arena/AlertsPanel'
 import TeamChat from '@/components/arena/TeamChat'
 import OperatorRoster from '@/components/arena/OperatorRoster'
+import TerminalWidget from '@/components/arena/TerminalWidget'
 import { db } from '@/lib/db'
 
 interface Props { params: Promise<{ matchId: string }> }
@@ -20,6 +21,11 @@ export default async function ArenaPage({ params }: Props) {
   const member = await db.teamMember.findFirst({
     where: { userId: session.user.id, team: { matchId } },
     include: { team: true },
+  })
+  
+  // Find match environment
+  const env = await db.environment.findFirst({
+    where: { matchId },
   })
 
   const team = member?.team.side ?? 'RED'
@@ -83,10 +89,17 @@ export default async function ArenaPage({ params }: Props) {
         {/* Main Area */}
         <div style={{ display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
           <Scoreboard matchId={matchId} userId={session.user.id} />
-          <div style={{ flex: 1, position: 'relative', overflow: 'hidden' }}>
-            <NetworkTopology matchId={matchId} userId={session.user.id} />
+          
+          <div style={{ flex: 1, display: 'grid', gridTemplateColumns: '1fr 1fr', overflow: 'hidden' }}>
+            <div style={{ position: 'relative', overflow: 'hidden', borderRight: '1px solid rgba(0,212,255,0.08)' }}>
+              <NetworkTopology matchId={matchId} userId={session.user.id} />
+            </div>
+            <div style={{ overflow: 'hidden' }}>
+              <TerminalWidget matchId={matchId} containerId={env?.containerId ?? null} />
+            </div>
           </div>
-          <div style={{ borderTop: '1px solid rgba(0,212,255,0.08)' }}>
+
+          <div style={{ borderTop: '1px solid rgba(0,212,255,0.08)', height: 200 }}>
             <EventLog matchId={matchId} userId={session.user.id} />
           </div>
         </div>

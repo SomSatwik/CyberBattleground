@@ -1,12 +1,15 @@
-import { auth } from '@/lib/auth'
+import NextAuth from 'next-auth'
+import authConfig from '../auth.config'
 // Next.js 16: middleware.ts still works, 'proxy.ts' is the new name but both are valid
 import { NextResponse } from 'next/server'
+
+const { auth } = NextAuth(authConfig)
 
 export default auth((req) => {
   const { pathname } = req.nextUrl
   const isLoggedIn = !!req.auth
 
-  const protectedRoutes = ['/dashboard', '/arena', '/match', '/profile', '/leaderboard']
+  const protectedRoutes = ['/dashboard', '/arena', '/match', '/profile', '/leaderboard', '/challenges', '/lab']
   const isProtected = protectedRoutes.some(r => pathname.startsWith(r))
 
   if (isProtected && !isLoggedIn) {

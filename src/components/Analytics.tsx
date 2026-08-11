@@ -1,43 +1,60 @@
 'use client'
 
-import posthog from 'posthog-js'
-import { PostHogProvider } from 'posthog-js/react'
-import { useEffect } from 'react'
+import Script from 'next/script'
 
+/**
+ * Microsoft Clarity analytics — drop-in replacement for PostHog.
+ * No npm package needed. Injects the Clarity snippet via next/script.
+ *
+ * Get your Project ID at: https://clarity.microsoft.com
+ */
 export function Analytics({ children }: { children: React.ReactNode }) {
-  useEffect(() => {
-    const key = process.env.NEXT_PUBLIC_POSTHOG_KEY
-    if (!key) return // no-op in dev if not configured
-
-    posthog.init(key, {
-      api_host:          process.env.NEXT_PUBLIC_POSTHOG_HOST || 'https://app.posthog.com',
-      capture_pageview:  true,
-      capture_pageleave: true,
-      session_recording: { maskAllInputs: true }, // don't record passwords
-      persistence:       'localStorage',
-    })
-  }, [])
+  const projectId = process.env.NEXT_PUBLIC_CLARITY_PROJECT_ID
 
   return (
-    <PostHogProvider client={posthog}>
+    <>
+      {projectId && (
+        <Script id="microsoft-clarity" strategy="afterInteractive">
+          {`
+            (function(c,l,a,r,i,t,y){
+              c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
+              t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
+              y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
+            })(window, document, "clarity", "script", "${projectId}");
+          `}
+        </Script>
+      )}
       {children}
-    </PostHogProvider>
+    </>
   )
 }
 
 /**
- * Typed analytics events — call these from components/API routes.
+ * Typed Clarity custom events — call anywhere client-side.
+ * Clarity custom events show up in the Events tab of your Clarity dashboard.
  *
  * @example
- * track.matchJoined({ role: 'RED', tier: 'PRO' })
+ * track.matchJoined({ role: 'RED' })
  */
+declare global {
+  interface Window {
+    clarity?: (action: string, key: string, value?: string) => void
+  }
+}
+
+function clarityEvent(key: string, value?: string) {
+  if (typeof window !== 'undefined' && window.clarity) {
+    window.clarity('set', key, value ?? '1')
+  }
+}
+
 export const track = {
-  matchJoined:   (props: { role: string; tier: string }) => posthog.capture('match_joined', props),
-  matchWon:      (props: { side: string; roundsWon: number }) => posthog.capture('match_won', props),
-  flagCaptured:  (props: { matchId: string; flagName: string }) => posthog.capture('flag_captured', props),
-  rankUp:        (props: { from: string; to: string }) => posthog.capture('rank_up', props),
-  creditsPurchased: (props: { pack: string; amountInr: number }) => posthog.capture('credits_purchased', props),
-  subStarted:    (props: { tier: string; amountInr: number }) => posthog.capture('subscription_started', props),
-  streakMilestone: (props: { days: number; tier: string }) => posthog.capture('streak_milestone', props),
-  onboardingStep:  (props: { step: string }) => posthog.capture('onboarding_step', props),
+  matchJoined:      (p: { role: string; tier: string }) => clarityEvent('match_joined', p.role),
+  matchWon:         (p: { side: string })               => clarityEvent('match_won', p.side),
+  flagCaptured:     ()                                  => clarityEvent('flag_captured'),
+  rankUp:           (p: { to: string })                 => clarityEvent('rank_up', p.to),
+  creditsPurchased: (p: { pack: string })               => clarityEvent('credits_purchased', p.pack),
+  subStarted:       (p: { tier: string })               => clarityEvent('sub_started', p.tier),
+  streakMilestone:  (p: { days: number })               => clarityEvent('streak_milestone', String(p.days)),
+  onboardingStep:   (p: { step: string })               => clarityEvent('onboarding', p.step),
 }
