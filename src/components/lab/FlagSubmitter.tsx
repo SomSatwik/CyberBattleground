@@ -9,10 +9,40 @@ interface Props {
   completedObjectives: number
 }
 
+interface UnlockedAchievement {
+  slug: string
+  name: string
+  icon: string
+  xpReward: number
+}
+
+const KNOWN_ACHIEVEMENTS: Record<string, { name: string; icon: string; xpReward: number }> = {
+  'first-blood':       { name: 'First Blood', icon: '🩸', xpReward: 100 },
+  'double-tap':        { name: 'Double Tap', icon: '🎯', xpReward: 150 },
+  'chain-breaker':     { name: 'Chain Breaker', icon: '⛓', xpReward: 200 },
+  'rooted':            { name: 'Rooted', icon: '🔓', xpReward: 200 },
+  'data-exfil':        { name: 'Data Exfiltration', icon: '📤', xpReward: 150 },
+  'scripted':          { name: 'Scripted', icon: '💻', xpReward: 150 },
+  'ten-flags':         { name: 'Flag Collector', icon: '🏴', xpReward: 200 },
+  'web-expert':        { name: 'Web Expert', icon: '🕸', xpReward: 300 },
+  'all-categories':    { name: 'Purple Teamer', icon: '💜', xpReward: 300 },
+  'century':           { name: 'The Century', icon: '💯', xpReward: 500 },
+  'speed-demon':       { name: 'Speed Demon', icon: '⚡', xpReward: 150 },
+  'lightning':         { name: 'Lightning', icon: '🌩', xpReward: 250 },
+  'zero-day':          { name: 'Zero Day', icon: '0️⃣', xpReward: 175 },
+  'hintless-hard':     { name: 'No Mercy', icon: '😤', xpReward: 300 },
+  'seven-day':         { name: 'Weekly Warrior', icon: '🔥', xpReward: 200 },
+  'thirty-day':        { name: 'Dedicated Operator', icon: '🔥🔥', xpReward: 400 },
+  'night-owl':         { name: 'Night Owl', icon: '🦉', xpReward: 150 },
+  'welcome-operator':  { name: 'Welcome, Operator', icon: '🎖', xpReward: 50 },
+  'ranked-up':         { name: 'Ranked Up', icon: '⬆', xpReward: 100 },
+}
+
 export default function FlagSubmitter({ sessionId, totalObjectives, completedObjectives }: Props) {
   const [flagValue, setFlagValue] = useState('')
   const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle')
   const [message, setMessage] = useState('')
+  const [newUnlocks, setNewUnlocks] = useState<UnlockedAchievement[]>([])
   const router = useRouter()
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -35,6 +65,19 @@ export default function FlagSubmitter({ sessionId, totalObjectives, completedObj
         setStatus('success')
         setMessage(data.message ?? 'Flag accepted!')
         setFlagValue('')
+
+        if (Array.isArray(data.newAchievements) && data.newAchievements.length > 0) {
+          const mapped = data.newAchievements.map((slug: string) => {
+            const meta = KNOWN_ACHIEVEMENTS[slug] ?? {
+              name: slug.replace(/-/g, ' ').toUpperCase(),
+              icon: '🏆',
+              xpReward: 100,
+            }
+            return { slug, ...meta }
+          })
+          setNewUnlocks(prev => [...prev, ...mapped])
+        }
+
         router.refresh()
       } else {
         setStatus('error')
@@ -65,6 +108,47 @@ export default function FlagSubmitter({ sessionId, totalObjectives, completedObj
       <div style={{ fontFamily: 'var(--font-mono)', fontSize: '0.6rem', letterSpacing: '0.3em', color: 'var(--neon-cyan)', marginBottom: 14 }}>
         // FLAG SUBMISSION // {completedObjectives}/{totalObjectives} OBJECTIVES
       </div>
+
+      {/* Achievement Unlocked Popup Banner */}
+      {newUnlocks.length > 0 && (
+        <div style={{ marginBottom: 14, display: 'flex', flexDirection: 'column', gap: 8 }}>
+          {newUnlocks.map((ach, idx) => (
+            <div
+              key={`${ach.slug}-${idx}`}
+              style={{
+                display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+                padding: '0.75rem 1rem', background: 'rgba(255,153,0,0.1)',
+                border: '1px solid rgba(255,153,0,0.4)',
+                boxShadow: '0 0 20px rgba(255,153,0,0.2)',
+                clipPath: 'polygon(8px 0%, 100% 0%, calc(100% - 8px) 100%, 0% 100%)',
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                <span style={{ fontSize: '1.4rem' }}>{ach.icon}</span>
+                <div>
+                  <div style={{ fontFamily: 'var(--font-mono)', fontSize: '0.55rem', letterSpacing: '0.2em', color: 'var(--neon-orange)', textTransform: 'uppercase' }}>
+                    🏆 ACHIEVEMENT UNLOCKED!
+                  </div>
+                  <div style={{ fontFamily: 'var(--font-display)', fontSize: '0.75rem', color: '#fff', fontWeight: 700 }}>
+                    {ach.name}
+                  </div>
+                </div>
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <span style={{ fontFamily: 'var(--font-mono)', fontSize: '0.65rem', color: 'var(--neon-green)', fontWeight: 700 }}>
+                  +{ach.xpReward} XP
+                </span>
+                <button
+                  onClick={() => setNewUnlocks(prev => prev.filter((_, i) => i !== idx))}
+                  style={{ background: 'transparent', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', fontFamily: 'var(--font-mono)' }}
+                >
+                  ✕
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
 
       {remaining === 0 ? (
         <div style={{ fontFamily: 'var(--font-mono)', fontSize: '0.75rem', color: 'var(--neon-green)', textAlign: 'center', padding: '1rem', border: '1px solid rgba(0,255,136,0.3)', background: 'rgba(0,255,136,0.05)' }}>
