@@ -4,9 +4,10 @@ import { redirect } from 'next/navigation'
 import Link from 'next/link'
 
 const NAV = [
-  { href: '/admin',          icon: '📊', label: 'Overview' },
-  { href: '/admin/matches',  icon: '⚔',  label: 'Matches' },
-  { href: '/admin/users',    icon: '👥', label: 'Users' },
+  { href: '/admin',              icon: '📊', label: 'Overview' },
+  { href: '/admin/challenges',    icon: '🎯', label: 'Challenges' },
+  { href: '/admin/matches',      icon: '⚔',  label: 'Matches' },
+  { href: '/admin/users',        icon: '👥', label: 'Users' },
   { href: '/admin/environments', icon: '🐳', label: 'Environments' },
 ]
 
