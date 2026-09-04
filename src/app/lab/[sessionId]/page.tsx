@@ -80,11 +80,14 @@ export default async function LabSessionPage({
               </div>
             ))}
           </div>
-          <div style={{ display: 'flex', gap: '1rem', justifyContent: 'center' }}>
+          <div style={{ display: 'flex', gap: '1rem', justifyContent: 'center', flexWrap: 'wrap' }}>
             <Link href="/challenges" style={{ fontFamily: 'var(--font-display)', fontSize: '0.75rem', fontWeight: 700, letterSpacing: '0.2em', textTransform: 'uppercase', color: 'var(--bg-void)', background: 'linear-gradient(135deg, var(--neon-green), #00ff44)', border: 'none', padding: '0.85rem 2rem', textDecoration: 'none', clipPath: 'polygon(8px 0%,100% 0%,calc(100% - 8px) 100%,0% 100%)' }}>
               ⚡ NEXT MISSION
             </Link>
-            <Link href="/profile" style={{ fontFamily: 'var(--font-mono)', fontSize: '0.7rem', letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--neon-cyan)', border: '1px solid rgba(0,212,255,0.3)', padding: '0.85rem 2rem', textDecoration: 'none', clipPath: 'polygon(8px 0%,100% 0%,calc(100% - 8px) 100%,0% 100%)' }}>
+            <Link href={`/lab/${labSession.id}/report`} style={{ fontFamily: 'var(--font-mono)', fontSize: '0.7rem', letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--neon-orange)', border: '1px solid rgba(255,153,0,0.4)', padding: '0.85rem 1.5rem', textDecoration: 'none', clipPath: 'polygon(8px 0%,100% 0%,calc(100% - 8px) 100%,0% 100%)' }}>
+              🛡️ SOC REPORT
+            </Link>
+            <Link href="/profile" style={{ fontFamily: 'var(--font-mono)', fontSize: '0.7rem', letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--neon-cyan)', border: '1px solid rgba(0,212,255,0.3)', padding: '0.85rem 1.5rem', textDecoration: 'none', clipPath: 'polygon(8px 0%,100% 0%,calc(100% - 8px) 100%,0% 100%)' }}>
               VIEW PROFILE
             </Link>
           </div>
