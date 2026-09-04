@@ -1,6 +1,6 @@
 'use client'
-
 import Link from 'next/link'
+import { useState, useEffect } from 'react'
 
 const TICKER_ITEMS = [
   { text: 'GHOST_R00T captured ROOT FLAG', color: 'var(--neon-red)', red: true },
@@ -13,6 +13,30 @@ const TICKER_ITEMS = [
 ]
 
 export default function HeroSection() {
+  const [stats, setStats] = useState({
+    operators: '48+',
+    matches: '12+',
+    challenges: '4 Live',
+    prizePool: '₹50K',
+    uptime: '24/7',
+  })
+
+  useEffect(() => {
+    fetch('/api/stats')
+      .then(res => res.json())
+      .then(data => {
+        if (data?.stats) {
+          setStats({
+            operators: `${data.stats.operators}+`,
+            matches: `${data.stats.matches}+`,
+            challenges: `${data.stats.challenges} Active`,
+            prizePool: '₹50K',
+            uptime: '24/7',
+          })
+        }
+      })
+      .catch(() => {})
+  }, [])
   return (
     <section id="hero" style={{
       position: 'relative', minHeight: '100vh',
@@ -75,24 +99,24 @@ export default function HeroSection() {
           boxShadow: '0 0 30px rgba(0,212,255,0.5), 0 0 60px rgba(0,102,255,0.2)',
           transition: 'all 0.3s', display: 'inline-block',
         }}>⚡ ENTER THE ARENA</Link>
-        <a href="#gameplay" style={{
+        <Link href="/challenges" style={{
           fontFamily: 'var(--font-mono)', fontSize: '0.72rem', letterSpacing: '0.15em',
-          textTransform: 'uppercase', color: 'var(--neon-red)',
-          background: 'transparent', border: '1px solid rgba(255,34,68,0.4)',
+          textTransform: 'uppercase', color: 'var(--neon-cyan)',
+          background: 'transparent', border: '1px solid rgba(0,212,255,0.4)',
           padding: '0.85rem 2rem', cursor: 'pointer', textDecoration: 'none',
           clipPath: 'polygon(8px 0%, 100% 0%, calc(100% - 8px) 100%, 0% 100%)',
           transition: 'all 0.3s', display: 'inline-block',
-        }}>▶ WATCH LIVE MATCH</a>
+        }}>▶ EXPLORE MISSIONS</Link>
       </div>
 
       {/* Stats */}
       <div style={{ display: 'flex', gap: '3rem', marginTop: '5rem', paddingTop: '3rem', borderTop: '1px solid rgba(0,212,255,0.1)', animation: 'fadeInUp 1s ease 0.6s both' }}>
         {[
-          { value: '48K+', label: 'Operators' },
-          { value: '1.2M', label: 'Matches Played' },
-          { value: '340+', label: 'Challenges' },
-          { value: '₹50K', label: 'Prize Pool / Mo' },
-          { value: '24/7', label: 'Live Arenas' },
+          { value: stats.operators, label: 'Operators' },
+          { value: stats.matches, label: 'Matches Played' },
+          { value: stats.challenges, label: 'Challenges' },
+          { value: stats.prizePool, label: 'Prize Pool / Mo' },
+          { value: stats.uptime, label: 'Live Arenas' },
         ].map(({ value, label }, i, arr) => (
           <div key={label} style={{ display: 'flex', alignItems: 'center', gap: '3rem' }}>
             <div style={{ textAlign: 'center' }}>
