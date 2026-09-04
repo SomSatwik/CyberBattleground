@@ -2,6 +2,8 @@ import { db } from '@/lib/db'
 import { auth } from '@/lib/auth'
 import { redirect } from 'next/navigation'
 
+export const dynamic = 'force-dynamic'
+
 const ENV_STATUS_COLORS: Record<string, string> = {
   RUNNING: 'var(--neon-green)', STARTING: 'var(--neon-orange)',
   RESETTING: 'var(--neon-orange)', STOPPED: 'var(--neon-red)', ERROR: 'var(--neon-red)',

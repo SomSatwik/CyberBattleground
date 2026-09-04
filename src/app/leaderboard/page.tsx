@@ -2,6 +2,7 @@ import { auth } from '@/lib/auth'
 import { db } from '@/lib/db'
 import LeaderboardClient from '@/components/leaderboard/LeaderboardClient'
 
+export const dynamic = 'force-dynamic'
 export const metadata = { title: 'Global Leaderboard — CyberBattleground' }
 
 const RANK_COLORS: Record<string, string> = {

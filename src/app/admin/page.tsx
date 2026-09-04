@@ -1,5 +1,7 @@
 import { db } from '@/lib/db'
 
+export const dynamic = 'force-dynamic'
+
 async function getStats() {
   const [totalUsers, activeMatches, totalMatches, bannedUsers, proUsers, enterpriseUsers, flagsCaptured, todayScores] = await Promise.all([
     db.user.count(),

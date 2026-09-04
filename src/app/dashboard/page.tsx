@@ -5,6 +5,7 @@ import Link from 'next/link'
 import QueueSystem from '@/components/dashboard/QueueSystem'
 import TutorialOverlay from '@/components/dashboard/TutorialOverlay'
 
+export const dynamic = 'force-dynamic'
 export const metadata = { title: 'DASHBOARD // CYBERBATTLEGROUND' }
 
 export default async function DashboardPage() {

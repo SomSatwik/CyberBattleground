@@ -3,6 +3,8 @@ import { db } from '@/lib/db';
 import { redirect } from 'next/navigation';
 import ChallengesGrid, { ChallengeSummary } from '@/components/challenges/ChallengesGrid';
 
+export const dynamic = 'force-dynamic';
+
 export default async function ChallengesPage() {
   const session = await auth();
   if (!session) {

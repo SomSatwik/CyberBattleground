@@ -3,6 +3,8 @@ import { db } from '@/lib/db';
 import { notFound, redirect } from 'next/navigation';
 import LaunchButton from '@/components/challenges/LaunchButton';
 
+export const dynamic = 'force-dynamic';
+
 export default async function ChallengeDetailPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params
   const session = await auth();
