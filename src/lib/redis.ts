@@ -11,6 +11,15 @@ export const redis =
     lazyConnect: true,
   })
 
+// Prevent unhandled error events when Redis is starting or offline in local development
+redis.on('error', (err) => {
+  if (process.env.NODE_ENV === 'development') {
+    // Suppress noisy reconnection logs in dev
+    return
+  }
+  console.warn('[Redis] Connection issue:', err.message)
+})
+
 if (process.env.NODE_ENV !== 'production') globalForRedis.redis = redis
 
 export default redis
