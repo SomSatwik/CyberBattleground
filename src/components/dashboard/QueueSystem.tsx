@@ -129,17 +129,30 @@ export default function QueueSystem({ rank, matchCount }: { rank: string, matchC
               ))}
             </div>
 
-            <Link href="/challenges" style={{
-              display: 'block', textAlign: 'center',
-              fontFamily: 'var(--font-display)', fontSize: '0.85rem', fontWeight: 900,
-              letterSpacing: '0.2em', textTransform: 'uppercase',
-              color: 'var(--bg-void)', textDecoration: 'none',
-              background: 'linear-gradient(135deg, var(--neon-cyan), #0066ff)',
-              padding: '1rem', clipPath: 'polygon(12px 0%,100% 0%,calc(100% - 12px) 100%,0% 100%)',
-              boxShadow: '0 0 25px rgba(0,212,255,0.4)',
-            }}>
-              ⚡ VIEW ALL MISSIONS
-            </Link>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
+              <Link href="/paths" style={{
+                display: 'block', textAlign: 'center',
+                fontFamily: 'var(--font-display)', fontSize: '0.78rem', fontWeight: 900,
+                letterSpacing: '0.15em', textTransform: 'uppercase',
+                color: 'var(--bg-void)', textDecoration: 'none',
+                background: 'linear-gradient(135deg, var(--neon-green), #00cc66)',
+                padding: '1rem', clipPath: 'polygon(10px 0%,100% 0%,calc(100% - 10px) 100%,0% 100%)',
+                boxShadow: '0 0 20px rgba(0,255,136,0.3)',
+              }}>
+                🛤 LEARNING PATHS
+              </Link>
+              <Link href="/challenges" style={{
+                display: 'block', textAlign: 'center',
+                fontFamily: 'var(--font-display)', fontSize: '0.78rem', fontWeight: 900,
+                letterSpacing: '0.15em', textTransform: 'uppercase',
+                color: 'var(--bg-void)', textDecoration: 'none',
+                background: 'linear-gradient(135deg, var(--neon-cyan), #0066ff)',
+                padding: '1rem', clipPath: 'polygon(10px 0%,100% 0%,calc(100% - 10px) 100%,0% 100%)',
+                boxShadow: '0 0 25px rgba(0,212,255,0.4)',
+              }}>
+                ⚡ ALL ROOMS
+              </Link>
+            </div>
           </div>
         )}
 

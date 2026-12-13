@@ -9,7 +9,7 @@ export default auth((req) => {
   const { pathname } = req.nextUrl
   const isLoggedIn = !!req.auth
 
-  const protectedRoutes = ['/dashboard', '/arena', '/match', '/profile', '/leaderboard', '/challenges', '/lab']
+  const protectedRoutes = ['/dashboard', '/arena', '/match', '/profile', '/leaderboard', '/challenges', '/lab', '/paths']
   const isProtected = protectedRoutes.some(r => pathname.startsWith(r))
 
   if (isProtected && !isLoggedIn) {

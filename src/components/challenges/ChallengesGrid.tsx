@@ -14,7 +14,9 @@ export type ChallengeSummary = {
   points: number;
   skillTags: string[];
   solveCount: number;
+  tasksCount: number;
   objectivesCount: number;
+  isSolved?: boolean;
 };
 
 interface ChallengesGridProps {
@@ -64,13 +66,14 @@ export default function ChallengesGrid({ challenges }: ChallengesGridProps) {
         gap: '1.5rem'
       }}>
         {filtered.map(challenge => {
-          const diffConfig = DIFFICULTY_CONFIG[challenge.difficulty];
-          const catConfig = CATEGORY_CONFIG[challenge.category];
-          
+          const diffConfig = DIFFICULTY_CONFIG[challenge.difficulty] || DIFFICULTY_CONFIG.MEDIUM;
+          const catConfig = CATEGORY_CONFIG[challenge.category] || CATEGORY_CONFIG.WEB;
+          const unitLabel = challenge.tasksCount > 0 ? `${challenge.tasksCount} TASKS` : `${challenge.objectivesCount} OBJECTIVES`;
+
           return (
             <div key={challenge.id} style={{
               background: 'var(--bg-panel, #0a1220)',
-              borderLeft: `4px solid ${diffConfig.color}`,
+              borderLeft: `4px solid ${challenge.isSolved ? 'var(--neon-green)' : diffConfig.color}`,
               borderTop: '1px solid var(--text-muted, #2a4a5e)',
               borderRight: '1px solid var(--text-muted, #2a4a5e)',
               borderBottom: '1px solid var(--text-muted, #2a4a5e)',
@@ -81,7 +84,6 @@ export default function ChallengesGrid({ challenges }: ChallengesGridProps) {
               position: 'relative',
               clipPath: 'polygon(12px 0%, 100% 0%, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0% 100%, 0% 12px)',
               transition: 'all 0.3s',
-              cursor: 'pointer'
             }}
             onMouseOver={(e) => {
               e.currentTarget.style.boxShadow = `0 0 15px ${diffConfig.color}40`;
@@ -91,7 +93,7 @@ export default function ChallengesGrid({ challenges }: ChallengesGridProps) {
               e.currentTarget.style.boxShadow = 'none';
               e.currentTarget.style.transform = 'none';
             }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
                 <span style={{ 
                   fontFamily: 'var(--font-mono)', 
                   color: catConfig?.color,
@@ -105,20 +107,34 @@ export default function ChallengesGrid({ challenges }: ChallengesGridProps) {
                 }}>
                   {catConfig?.icon} {challenge.category}
                 </span>
-                <span style={{
-                  fontFamily: 'var(--font-mono)',
-                  color: diffConfig.color,
-                  fontSize: '0.85rem',
-                  fontWeight: 'bold',
-                  letterSpacing: '1px'
-                }}>
-                  {diffConfig.label}
-                </span>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                  {challenge.isSolved && (
+                    <span style={{
+                      fontFamily: 'var(--font-mono)',
+                      fontSize: '0.7rem',
+                      color: 'var(--neon-green)',
+                      border: '1px solid rgba(0,255,136,0.4)',
+                      background: 'rgba(0,255,136,0.08)',
+                      padding: '2px 6px',
+                    }}>
+                      ✓ SOLVED
+                    </span>
+                  )}
+                  <span style={{
+                    fontFamily: 'var(--font-mono)',
+                    color: diffConfig.color,
+                    fontSize: '0.85rem',
+                    fontWeight: 'bold',
+                    letterSpacing: '1px'
+                  }}>
+                    {diffConfig.label}
+                  </span>
+                </div>
               </div>
               
               <h3 style={{
                 fontFamily: 'var(--font-display)',
-                fontSize: '1.5rem',
+                fontSize: '1.35rem',
                 margin: 0,
                 textTransform: 'uppercase',
                 color: 'var(--text-primary, #e0f4ff)'
@@ -145,7 +161,7 @@ export default function ChallengesGrid({ challenges }: ChallengesGridProps) {
                   <span key={tag} style={{
                     fontFamily: 'var(--font-mono)',
                     fontSize: '0.75rem',
-                    color: 'var(--text-muted, #2a4a5e)',
+                    color: 'var(--text-secondary)',
                     background: 'rgba(255,255,255,0.05)',
                     padding: '2px 6px'
                   }}>
@@ -158,13 +174,13 @@ export default function ChallengesGrid({ challenges }: ChallengesGridProps) {
                 display: 'flex',
                 justifyContent: 'space-between',
                 fontFamily: 'var(--font-mono)',
-                fontSize: '0.85rem',
+                fontSize: '0.82rem',
                 color: 'var(--text-secondary, #6a9ab0)',
                 borderTop: '1px dashed var(--text-muted, #2a4a5e)',
                 paddingTop: '0.75rem',
                 marginTop: '0.5rem'
               }}>
-                <span>{challenge.objectivesCount} OBJECTIVES</span>
+                <span>{unitLabel}</span>
                 <span>{challenge.solveCount} SOLVERS</span>
                 <span style={{ color: 'var(--neon-orange, #ff6600)' }}>{challenge.points} PTS</span>
               </div>
@@ -190,7 +206,7 @@ export default function ChallengesGrid({ challenges }: ChallengesGridProps) {
                   e.currentTarget.style.background = 'transparent';
                   e.currentTarget.style.color = 'var(--neon-cyan, #00d4ff)';
                 }}>
-                  DEPLOY MISSION
+                  {challenge.isSolved ? 'REPLAY ROOM' : 'ENTER ROOM'}
                 </div>
               </Link>
             </div>

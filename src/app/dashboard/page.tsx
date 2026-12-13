@@ -41,7 +41,8 @@ export default async function DashboardPage() {
           <span style={{ color: 'var(--neon-red)' }}>]</span>
         </div>
         <div style={{ display: 'flex', gap: '1.5rem', alignItems: 'center' }}>
-          <Link href="/challenges" style={{ fontFamily: 'var(--font-mono)', fontSize: '0.7rem', color: 'var(--neon-cyan)', textDecoration: 'none', textTransform: 'uppercase', letterSpacing: '0.1em' }}>Challenges</Link>
+          <Link href="/paths" style={{ fontFamily: 'var(--font-mono)', fontSize: '0.7rem', color: 'var(--neon-green)', textDecoration: 'none', textTransform: 'uppercase', letterSpacing: '0.1em' }}>Paths</Link>
+          <Link href="/challenges" style={{ fontFamily: 'var(--font-mono)', fontSize: '0.7rem', color: 'var(--neon-cyan)', textDecoration: 'none', textTransform: 'uppercase', letterSpacing: '0.1em' }}>Rooms</Link>
           <Link href="/leaderboard" style={{ fontFamily: 'var(--font-mono)', fontSize: '0.7rem', color: 'var(--text-muted)', textDecoration: 'none', textTransform: 'uppercase', letterSpacing: '0.1em' }}>Leaderboard</Link>
           <Link href="/profile" style={{ fontFamily: 'var(--font-mono)', fontSize: '0.7rem', color: 'var(--text-muted)', textDecoration: 'none', textTransform: 'uppercase', letterSpacing: '0.1em' }}>Profile</Link>
           <Link href="/practice" style={{ fontFamily: 'var(--font-mono)', fontSize: '0.7rem', color: 'var(--text-muted)', textDecoration: 'none', textTransform: 'uppercase', letterSpacing: '0.1em' }}>Sandbox</Link>

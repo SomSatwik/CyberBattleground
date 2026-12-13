@@ -20,10 +20,17 @@ export default async function LabReportPage({ params }: Props) {
       challenge: {
         include: {
           objectives: { orderBy: { order: 'asc' } },
+          tasks: {
+            orderBy: { order: 'asc' },
+            include: { questions: { orderBy: { order: 'asc' } } },
+          },
         },
       },
       completions: {
         include: { objective: true },
+        orderBy: { completedAt: 'asc' },
+      },
+      taskCompletions: {
         orderBy: { completedAt: 'asc' },
       },
       events: {
@@ -48,7 +55,8 @@ export default async function LabReportPage({ params }: Props) {
     redirect('/challenges')
   }
 
-  const { challenge, user, completions, events } = labSession
+  const { challenge, user, completions, taskCompletions, events } = labSession
+  const hasTasks = challenge.tasks.length > 0
   const dc = DIFFICULTY_CONFIG[challenge.difficulty]
   const cc = CATEGORY_CONFIG[challenge.category as keyof typeof CATEGORY_CONFIG]
 
@@ -123,7 +131,7 @@ export default async function LabReportPage({ params }: Props) {
             { label: 'OPERATOR', val: user.username ?? user.name ?? 'Unknown', sub: user.rankTier, color: 'var(--neon-cyan)' },
             { label: 'OPERATION TIME', val: durationFormatted, sub: `${durationSec}s total`, color: 'var(--neon-green)' },
             { label: 'SCORE EARNED', val: `+${labSession.pointsEarned} PTS`, sub: `+${labSession.xpEarned} XP`, color: 'var(--neon-cyan)' },
-            { label: 'OBJECTIVES CLEARED', val: `${completions.length}/${challenge.objectives.length}`, sub: `${labSession.hintsUsedCount} hints used`, color: 'var(--neon-orange)' },
+            { label: hasTasks ? 'TASKS CLEARED' : 'OBJECTIVES CLEARED', val: hasTasks ? `${taskCompletions.length}/${challenge.tasks.length}` : `${completions.length}/${challenge.objectives.length}`, sub: `${labSession.hintsUsedCount} hints used`, color: 'var(--neon-orange)' },
           ].map(({ label, val, sub, color }) => (
             <div key={label} style={panel}>
               <div style={{ fontSize: '0.55rem', letterSpacing: '0.2em', color: 'var(--text-muted)' }}>{label}</div>
@@ -143,38 +151,71 @@ export default async function LabReportPage({ params }: Props) {
             </div>
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-              {challenge.objectives.map((obj, i) => {
-                const completion = completions.find(c => c.objectiveId === obj.id)
-                const isCleared = !!completion
+              {hasTasks
+                ? challenge.tasks.map((task, i) => {
+                    const tc = taskCompletions.find(c => c.taskId === task.id)
+                    const isCleared = !!tc
+                    const pts = task.questions.reduce((s, q) => s + q.points, 0)
+                    return (
+                      <div
+                        key={task.id}
+                        style={{
+                          padding: '0.85rem',
+                          background: isCleared ? 'rgba(0,255,136,0.04)' : 'rgba(255,255,255,0.02)',
+                          border: `1px solid ${isCleared ? 'rgba(0,255,136,0.3)' : 'rgba(255,255,255,0.08)'}`,
+                        }}
+                      >
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
+                          <div style={{ fontSize: '0.72rem', color: isCleared ? 'var(--neon-green)' : 'var(--text-muted)', fontWeight: 700 }}>
+                            {isCleared ? '✓' : '○'} TASK {i + 1}: {task.title}
+                          </div>
+                          <span style={{ fontSize: '0.6rem', color: isCleared ? 'var(--neon-green)' : 'var(--text-muted)' }}>
+                            +{pts} PTS
+                          </span>
+                        </div>
+                        <div style={{ fontSize: '0.62rem', color: 'var(--text-muted)', lineHeight: 1.5 }}>
+                          {task.questions.length} checkpoint question(s)
+                        </div>
+                        {tc && (
+                          <div style={{ fontSize: '0.55rem', color: 'var(--neon-cyan)', marginTop: 6 }}>
+                            Completed at: {formatOffset(tc.completedAt)}
+                          </div>
+                        )}
+                      </div>
+                    )
+                  })
+                : challenge.objectives.map((obj, i) => {
+                    const completion = completions.find(c => c.objectiveId === obj.id)
+                    const isCleared = !!completion
 
-                return (
-                  <div
-                    key={obj.id}
-                    style={{
-                      padding: '0.85rem',
-                      background: isCleared ? 'rgba(0,255,136,0.04)' : 'rgba(255,255,255,0.02)',
-                      border: `1px solid ${isCleared ? 'rgba(0,255,136,0.3)' : 'rgba(255,255,255,0.08)'}`,
-                    }}
-                  >
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
-                      <div style={{ fontSize: '0.72rem', color: isCleared ? 'var(--neon-green)' : 'var(--text-muted)', fontWeight: 700 }}>
-                        {isCleared ? '✓' : '○'} STEP {i + 1}: {obj.title}
+                    return (
+                      <div
+                        key={obj.id}
+                        style={{
+                          padding: '0.85rem',
+                          background: isCleared ? 'rgba(0,255,136,0.04)' : 'rgba(255,255,255,0.02)',
+                          border: `1px solid ${isCleared ? 'rgba(0,255,136,0.3)' : 'rgba(255,255,255,0.08)'}`,
+                        }}
+                      >
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
+                          <div style={{ fontSize: '0.72rem', color: isCleared ? 'var(--neon-green)' : 'var(--text-muted)', fontWeight: 700 }}>
+                            {isCleared ? '✓' : '○'} STEP {i + 1}: {obj.title}
+                          </div>
+                          <span style={{ fontSize: '0.6rem', color: isCleared ? 'var(--neon-green)' : 'var(--text-muted)' }}>
+                            +{obj.points} PTS
+                          </span>
+                        </div>
+                        <div style={{ fontSize: '0.62rem', color: 'var(--text-muted)', lineHeight: 1.5 }}>
+                          {obj.description}
+                        </div>
+                        {completion && (
+                          <div style={{ fontSize: '0.55rem', color: 'var(--neon-cyan)', marginTop: 6 }}>
+                            Captured at: {formatOffset(completion.completedAt)}
+                          </div>
+                        )}
                       </div>
-                      <span style={{ fontSize: '0.6rem', color: isCleared ? 'var(--neon-green)' : 'var(--text-muted)' }}>
-                        +{obj.points} PTS
-                      </span>
-                    </div>
-                    <div style={{ fontSize: '0.62rem', color: 'var(--text-muted)', lineHeight: 1.5 }}>
-                      {obj.description}
-                    </div>
-                    {completion && (
-                      <div style={{ fontSize: '0.55rem', color: 'var(--neon-cyan)', marginTop: 6 }}>
-                        Captured at: {formatOffset(completion.completedAt)}
-                      </div>
-                    )}
-                  </div>
-                )
-              })}
+                    )
+                  })}
             </div>
           </div>
 
