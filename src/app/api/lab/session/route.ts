@@ -1,11 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { auth } from '@/lib/auth'
-import { getLabSession } from '@/lib/lab'
-import { stopLabSession } from '@/lib/lab'
+import { getLabSession, stopLabSession } from '@/lib/lab'
 
 /**
  * GET /api/lab/session?sessionId=...
- * Returns session details + objectives + completions (no flagValues).
+ * Returns session details + tasks + objectives + completions.
+ * SECURITY: Never expose containerId, objective.flagValue, question.answerHash, or locked hints.
  */
 export async function GET(req: NextRequest) {
   const session = await auth()
@@ -17,11 +17,19 @@ export async function GET(req: NextRequest) {
   const labSession = await getLabSession(sessionId, session.user.id)
   if (!labSession) return NextResponse.json({ error: 'Session not found' }, { status: 404 })
 
-  // SECURITY: Strip containerId and flagValues before sending to client
+  const unlockedHintTaskIds = new Set(labSession.taskHintUsages.map(h => h.taskId))
+
   const { containerId, ...safeSession } = labSession
   const safeChallenge = {
     ...labSession.challenge,
     objectives: labSession.challenge.objectives.map(({ flagValue: _fv, ...obj }) => obj),
+    hints: labSession.challenge.hints.map(({ text: _t, ...h }) => h),
+    tasks: labSession.challenge.tasks.map(({ hint, questions, ...task }) => ({
+      ...task,
+      hasHint: Boolean(hint),
+      hint: unlockedHintTaskIds.has(task.id) ? hint : null,
+      questions: questions.map(({ answerHash: _ah, ...q }) => q),
+    })),
   }
 
   return NextResponse.json({
