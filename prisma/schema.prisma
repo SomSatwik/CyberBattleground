@@ -195,9 +195,12 @@ model User {
   scores            Score[]
   creditTransactions CreditTransaction[]
   streakMilestones  StreakMilestone[]
-  capturedFlags     Flag[]              @relation("CapturedFlags")
-  challengeSessions ChallengeSession[]
-  userAchievements  UserAchievement[]
+  capturedFlags          Flag[]                   @relation("CapturedFlags")
+  challengeSessions      ChallengeSession[]
+  userAchievements       UserAchievement[]
+  taskCompletions        TaskCompletion[]
+  taskQuestionCompletions TaskQuestionCompletion[]
+  taskHintUsages         TaskHintUsage[]
 
   @@index([totalPoints])
   @@index([xp])
@@ -347,9 +350,11 @@ model Challenge {
   solveCount   Int                 @default(0)
   authorId     String?
 
-  objectives Objective[]
-  hints      Hint[]
-  sessions   ChallengeSession[]
+  objectives  Objective[]
+  hints       Hint[]
+  tasks       RoomTask[]
+  sessions    ChallengeSession[]
+  pathEntries LearningPathRoom[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -374,11 +379,14 @@ model ChallengeSession {
   hintsUsedCount Int                    @default(0)
   timeTakenSec   Int?                   // Calculated on completion
 
-  user        User                  @relation(fields: [userId], references: [id])
-  challenge   Challenge             @relation(fields: [challengeId], references: [id])
-  completions ObjectiveCompletion[]
-  hintUsages  HintUsage[]
-  events      MatchEvent[]
+  user                    User                     @relation(fields: [userId], references: [id])
+  challenge               Challenge                @relation(fields: [challengeId], references: [id])
+  completions             ObjectiveCompletion[]
+  hintUsages              HintUsage[]
+  taskCompletions         TaskCompletion[]
+  taskQuestionCompletions TaskQuestionCompletion[]
+  taskHintUsages          TaskHintUsage[]
+  events                  MatchEvent[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -537,4 +545,127 @@ model StreakMilestone {
   user User @relation(fields: [userId], references: [id])
 
   @@index([userId])
+}
+
+// ─────────────────────────────────────────────
+// TRYHACKME-STYLE ROOM TASKS & LEARNING PATHS
+// ─────────────────────────────────────────────
+
+model RoomTask {
+  id             String  @id @default(cuid())
+  challengeId    String
+  order          Int
+  title          String
+  theoryMarkdown String  @db.Text
+  hint           String? @db.Text
+  hintCreditCost Int     @default(0)
+
+  challenge   Challenge        @relation(fields: [challengeId], references: [id], onDelete: Cascade)
+  questions   TaskQuestion[]
+  completions TaskCompletion[]
+  hintUsages  TaskHintUsage[]
+
+  @@unique([challengeId, order])
+  @@index([challengeId])
+}
+
+model TaskQuestion {
+  id               String  @id @default(cuid())
+  taskId           String
+  order            Int
+  prompt           String  @db.Text
+  placeholder      String?
+  answerFormatHint String?
+  answerHash       String? // SHA-256 of normalized answer. Null only if isReadOnly = true.
+  caseSensitive    Boolean @default(false)
+  isReadOnly       Boolean @default(false)
+  points           Int     @default(25)
+  xpReward         Int     @default(25)
+
+  task        RoomTask                 @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  completions TaskQuestionCompletion[]
+
+  @@unique([taskId, order])
+  @@index([taskId])
+}
+
+model TaskCompletion {
+  id          String   @id @default(cuid())
+  userId      String
+  taskId      String
+  sessionId   String?
+  completedAt DateTime @default(now())
+
+  user    User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  task    RoomTask          @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  session ChallengeSession? @relation(fields: [sessionId], references: [id], onDelete: SetNull)
+
+  @@unique([userId, taskId])
+  @@index([sessionId])
+}
+
+model TaskQuestionCompletion {
+  id          String   @id @default(cuid())
+  userId      String
+  questionId  String
+  sessionId   String?
+  completedAt DateTime @default(now())
+
+  user     User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  question TaskQuestion      @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  session  ChallengeSession? @relation(fields: [sessionId], references: [id], onDelete: SetNull)
+
+  @@unique([userId, questionId])
+  @@index([sessionId])
+}
+
+model TaskHintUsage {
+  id         String   @id @default(cuid())
+  userId     String
+  taskId     String
+  sessionId  String?
+  creditCost Int      @default(0)
+  usedAt     DateTime @default(now())
+
+  user    User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  task    RoomTask          @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  session ChallengeSession? @relation(fields: [sessionId], references: [id], onDelete: SetNull)
+
+  @@unique([userId, taskId])
+}
+
+model LearningPath {
+  id             String              @id @default(cuid())
+  slug           String              @unique
+  title          String
+  tagline        String?
+  description    String              @db.Text
+  difficulty     ChallengeDifficulty @default(EASY)
+  category       ChallengeCategory   @default(WEB)
+  estimatedHours Int                 @default(3)
+  badgeIcon      String              @default("🛤️")
+  accentColor    String              @default("#00d4ff")
+  status         ChallengeStatus     @default(PUBLISHED)
+
+  rooms LearningPathRoom[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([status])
+}
+
+model LearningPathRoom {
+  id          String  @id @default(cuid())
+  pathId      String
+  challengeId String
+  order       Int
+  note        String?
+
+  path      LearningPath @relation(fields: [pathId], references: [id], onDelete: Cascade)
+  challenge Challenge    @relation(fields: [challengeId], references: [id], onDelete: Cascade)
+
+  @@unique([pathId, order])
+  @@unique([pathId, challengeId])
+  @@index([pathId])
 }
