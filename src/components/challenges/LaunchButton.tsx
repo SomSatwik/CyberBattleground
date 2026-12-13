@@ -30,11 +30,11 @@ export default function LaunchButton({ challengeId, activeSessionId, targetUrl }
         body: JSON.stringify({ challengeId }),
       });
 
+      const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        throw new Error('Failed to deploy target');
+        throw new Error(data.error || 'Failed to deploy target');
       }
 
-      const data = await res.json();
       router.push(`/lab/${data.sessionId}`);
     } catch (err: any) {
       setError(err.message || 'Error deploying target');
@@ -51,7 +51,9 @@ export default function LaunchButton({ challengeId, activeSessionId, targetUrl }
           padding: '1rem',
           marginBottom: '1rem',
           border: '1px solid var(--neon-red, #ff2244)',
-          fontFamily: 'var(--font-mono)'
+          fontFamily: 'var(--font-mono)',
+          fontSize: '0.8rem',
+          lineHeight: 1.5,
         }}>
           ERROR: {error}
         </div>
@@ -64,7 +66,8 @@ export default function LaunchButton({ challengeId, activeSessionId, targetUrl }
           border: '1px solid var(--neon-green, #00ff88)',
           marginBottom: '1rem',
           fontFamily: 'var(--font-mono)',
-          color: 'var(--neon-green, #00ff88)'
+          color: 'var(--neon-green, #00ff88)',
+          fontSize: '0.85rem',
         }}>
           TARGET ACTIVE: {targetUrl}
         </div>
@@ -105,7 +108,7 @@ export default function LaunchButton({ challengeId, activeSessionId, targetUrl }
           }
         }}
       >
-        {loading ? 'DEPLOYING TARGET...' : (activeSessionId ? 'RESUME MISSION' : 'DEPLOY TARGET')}
+        {loading ? 'DEPLOYING TARGET...' : (activeSessionId ? 'RESUME ROOM' : 'DEPLOY TARGET')}
       </button>
     </div>
   );

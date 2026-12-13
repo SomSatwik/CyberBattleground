@@ -56,7 +56,7 @@ export async function checkAchievements(event: AchievementEvent): Promise<Achiev
   const unlocked: AchievementSlug[] = []
 
   // Get current user stats + existing achievements
-  const [user, existingAchievements] = await Promise.all([
+  const [user, existingAchievements, soloQuestionCount] = await Promise.all([
     db.user.findUnique({
       where: { id: userId },
       select: {
@@ -69,6 +69,7 @@ export async function checkAchievements(event: AchievementEvent): Promise<Achiev
           include: {
             completions: true,
             hintUsages: true,
+            taskHintUsages: true,
             challenge: { select: { category: true, difficulty: true } },
           },
         },
@@ -79,6 +80,7 @@ export async function checkAchievements(event: AchievementEvent): Promise<Achiev
       where: { userId },
       select: { achievement: { select: { slug: true } } },
     }),
+    db.taskQuestionCompletion.count({ where: { userId } }),
   ])
 
   if (!user) return []
@@ -107,7 +109,7 @@ export async function checkAchievements(event: AchievementEvent): Promise<Achiev
   }
 
   // ── Combat achievements ──
-  const totalFlags = user.capturedFlags.length
+  const totalFlags = user.capturedFlags.length + soloQuestionCount
   if (totalFlags >= 1) await tryUnlock('first-blood')
   if (totalFlags >= 10) await tryUnlock('ten-flags')
 
@@ -127,7 +129,7 @@ export async function checkAchievements(event: AchievementEvent): Promise<Achiev
   // Zero day (no hints used)
   if (event.type === 'CHALLENGE_COMPLETE' && event.metadata?.sessionId) {
     const session = completedSessions.find(s => s.id === event.metadata!.sessionId)
-    if (session && session.hintUsages.length === 0) {
+    if (session && session.hintUsages.length === 0 && session.taskHintUsages.length === 0) {
       await tryUnlock('zero-day')
       if (session.challenge.difficulty === 'HARD' || session.challenge.difficulty === 'INSANE') {
         await tryUnlock('hintless-hard')

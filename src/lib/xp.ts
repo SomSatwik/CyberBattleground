@@ -61,3 +61,9 @@ export const XP_REWARDS = {
 export function hashFlag(flagValue: string): string {
   return crypto.createHash('sha256').update(flagValue.trim()).digest('hex')
 }
+
+// ─── Hash a task answer for server-side verification ─────────────────────────
+export function hashTaskAnswer(answer: string, caseSensitive = false): string {
+  const normalized = caseSensitive ? answer.trim() : answer.trim().toLowerCase()
+  return crypto.createHash('sha256').update(normalized).digest('hex')
+}

@@ -7,7 +7,7 @@ import { flagLimiter, rateLimit } from '@/lib/ratelimit'
 /**
  * POST /api/lab/flag
  * Body: { sessionId, flagValue }
- * Validates a flag submission for a solo lab session.
+ * Validates a flag submission for a solo lab session (legacy objective mode).
  * All validation is server-side. Client never sees real flag values.
  */
 export async function POST(req: NextRequest) {
@@ -24,13 +24,21 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    const result = await submitLabFlag(session.user.id, sessionId, flagValue)
+    const result = await submitLabFlag(sessionId, session.user.id, flagValue)
 
     // Check achievements after a successful flag/completion
     if (result.correct) {
       const achievementEvent = result.allComplete
-        ? { type: 'CHALLENGE_COMPLETE' as const, userId: session.user.id, metadata: { sessionId } }
-        : { type: 'FLAG_CAPTURED' as const,      userId: session.user.id, metadata: { sessionId } }
+        ? {
+            type: 'CHALLENGE_COMPLETE' as const,
+            userId: session.user.id,
+            metadata: { sessionId, timeTakenSec: result.timeTakenSec },
+          }
+        : {
+            type: 'FLAG_CAPTURED' as const,
+            userId: session.user.id,
+            metadata: { sessionId },
+          }
 
       const newAchievements = await checkAchievements(achievementEvent).catch(() => [])
       return NextResponse.json({ ...result, newAchievements })
